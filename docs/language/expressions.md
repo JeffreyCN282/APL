@@ -79,6 +79,8 @@ For `u32` inputs `x = 37` and `y = 18`, this computes `(32, 16)`. The names `tx`
 
 A block can also express a sequence of effects inside a [loop test](control-flow.md#blocks-in-conditions). The last expression must have type `bool` if the block supplies the entire condition.
 
+A [static conditional expression](compile-time-evaluation.md#selecting-a-block-expression) can choose which block supplies a value. The choice occurs at compile time, while the selected block can consume runtime inputs.
+
 ## Lambdas
 
 **Design direction.** A lambda creates a callable value. Its body runs on invocation. An ordinary block runs when execution reaches it. This distinction matters for deferred work and repeated calls.

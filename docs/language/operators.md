@@ -41,7 +41,7 @@ AL has no comma operator. Use a [block expression](expressions.md#block-expressi
 | `a /> s` on an unsigned value | `lrshift.wrap(a, s)` | Proposed signedness rule |
 | `a /> s` on a signed value | `arshift.wrap(a, s)` | Proposed signedness rule |
 
-The shift spellings leave `>>` available as two adjacent closing angle brackets. The named operations express logical and arithmetic shifts directly. No third right-shift token is needed under this proposal.
+The shift spellings leave `>>` available as two adjacent closing angle brackets. Under [maximal munch](lexical-structure.md#maximal-munch), `>>=` becomes `>` followed by `>=`. Write `>> =` to close two generic lists before assignment. The named operations express logical and arithmetic shifts directly. No third right-shift token is needed under this proposal.
 
 ## Integer addition
 

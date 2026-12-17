@@ -4,6 +4,8 @@
 
 **Design direction.** Each `if` and `while` test requires a scalar `bool`. A header may introduce a local binding before the test. The declaration and the Boolean expression are distinct parts of the header.
 
+An ordinary `if` requires both branches to pass semantic checks. Use [`@comptime if`](compile-time-evaluation.md#static-conditional-compilation) when only the selected branch should need declarations for the current build. Both forms require valid syntax throughout.
+
 ## Header syntax
 
 The working syntax uses a semicolon to separate the binding from the test. This separator does not determine the general statement-termination rules of AL.
