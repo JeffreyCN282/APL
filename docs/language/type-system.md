@@ -1,0 +1,79 @@
+# Type system
+
+[APL overview](../../README.md) · [Operators](operators.md) · [Definitions](definitions.md) · [Compile-time evaluation](compile-time-evaluation.md)
+
+**Design direction.** AL uses strong static typing with local inference. A reader should be able to determine a built-in operation from its spelling and the static types of its operands. The compiler can publish that decision through ASIL even when the author omits a type annotation.
+
+## Local inference
+
+```text
+let a: u8 = 250u8
+let b = 10u8
+let sum = a + b
+let capped = add.saturate(a, b)
+```
+
+Under the working integer rules, both results have type `u8`. The first value is 4 and the second is 255. Inferring the result type does not widen the addition.
+
+| Expression | Inferred type | Reason |
+| --- | --- | --- |
+| `10u8` | `u8` | Explicit suffix |
+| `a + b` | `u8` | Same-width, same-signedness inputs |
+| `add.saturate(a, b)` | `u8` | Saturation changes the value policy, preserving the operand type |
+| `a /> 1u32` | `u8` | A shift takes its result type from the left operand |
+| `u32(a) + u32(b)` | `u32` | Both operands are widened before addition |
+
+The order of conversion is observable. `u32(a + b)` widens the wrapped value 4. Widening both inputs before adding yields 260. The notation `u32(x)` illustrates a lossless conversion here.
+
+## Fixed-width integers
+
+**Working proposal.** Keep signed and unsigned integer types distinct. The examples assume two's complement for signed integers and ordinary binary for unsigned integers. A value of width *N* has the following ranges.
+
+| Type family | Example spellings | Range |
+| --- | --- | --- |
+| Unsigned | `u8`, `u16`, `u32`, `u64` | 0 through 2^N − 1 |
+| Signed | `i8`, `i16`, `i32`, `i64` | −2^(N−1) through 2^(N−1) − 1 |
+
+These are candidate spellings and widths. The initial mandatory set, 128-bit support, and arbitrary widths remain open. The value width controls arithmetic even if a register or memory slot has extra bits. A backend that carries a `u8` in a 32-bit register must preserve the eight-bit result at every operation whose value can be observed.
+
+### Mixed operands
+
+The proposed default for integer arithmetic requires matching types. A shift count has its own type rule. This keeps overload search and target-dependent integer promotion out of the examples.
+
+```text
+let x = 1i32
+let y = 2u32
+let z = x + y          # Expected error under the proposal
+
+let small = 7u8
+let wide = 100u32
+let total = u32(small) + wide
+```
+
+An error here should name the operand types and the operator. The compiler should avoid suggesting a narrowing conversion unless it can show that the conversion is valid under a specified policy.
+
+## Types, bindings, and evaluation
+
+These are separate questions. A value can have a known static type even when its bits will only be available at runtime.
+
+| Form | Initializer | Reassignment | Usable as a required constant |
+| --- | --- | --- | --- |
+| `define` | Must be evaluated at the definition | No | Yes |
+| `let` | May depend on runtime input | No | No under the initial proposal |
+| `var` | May depend on runtime input | Yes | No under the initial proposal |
+
+The table describes bindings. Whether an immutable binding permits mutation through a reference is a separate question for the memory model. A compiler may fold a particular `let` without making its use in a constant-only position legal.
+
+## Beyond scalar integers
+
+The [matrix product in the README](../../README.md#al-source-language) uses `read tensor<f16,M,K>` and `read tensor<f16,K,N>`. The two appearances of `K` impose an equality constraint. A type checker can diagnose a mismatch before choosing CPU vector instructions or a GPU tile size. The algorithm explicitly widens operands to `f32` and supplies its own arithmetic contract.
+
+The integer rule for wrapping addition does not define floating-point addition. Floating-point policies, tensor layouts, access qualifiers, and the distinction between shape parameters and runtime sizes require their own decisions.
+
+## Open questions
+
+- Which type does an unsuffixed integer take when no expected type is available?
+- How should the parser and type checker represent the minimum signed value, such as `-128i8`?
+- Should narrowing, sign conversion, and bit reinterpretation have distinct spellings?
+- Which integer widths, scalar floating-point formats, and aggregate types belong to the first portable profile?
+- Should right shift depend on signedness? See the [candidate operator mapping](operators.md#operator-mapping).

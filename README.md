@@ -54,6 +54,20 @@ A function can be complete for one target and still lack a schedule for another.
 
 AL places declarations and definitions in source modules. An exported function has one authoritative declaration. ASC derives the interface that other modules see, so a programmer need not maintain a parallel header file. The editor can expand an imported type or contract alongside the current function.
 
+### Language design notes
+
+These drafts separate current design choices from proposals and open questions. The examples double as test cases for a future compiler.
+
+| Topic | Question |
+| --- | --- |
+| [Lexical structure](docs/language/lexical-structure.md) | How can a scanner separate shifts and nested generic arguments? |
+| [Identifiers](docs/language/identifiers.md) | Which names belong to source code, the compiler, and the target ABI? |
+| [Comments](docs/language/comments.md) | How do line comments and nested blocks interact? |
+| [Type system](docs/language/type-system.md) | When does the width of an intermediate result matter? |
+| [Operators](docs/language/operators.md) | What happens when the shift count reaches the value width? |
+| [Definitions](docs/language/definitions.md) | Which values must be known at the declaration? |
+| [Compile-time evaluation](docs/language/compile-time-evaluation.md) | Can the same function compute static and dynamic workgroup counts? |
+
 ### Demo 1 — A portable matrix product
 
 The following example gives the name `matmul` to a computation and specifies its numerical behavior. A target-specific schedule can be added later.
