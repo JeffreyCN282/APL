@@ -25,7 +25,7 @@ let dynamic_x = group_count(read_width(), 16u32)
 
 The definitions evaluate to 240 and 135. The local `q` and `r` live inside the evaluator's invocation and obtain their values from its arguments. Neither declaration asks an ordinary runtime binding to satisfy a `define` initializer.
 
-The example assumes unsigned quotient and remainder, a boolean conversion that maps false to zero and true to one, and a runtime `read_width()` that returns `u32`. These spellings and the conversion policy are provisional.
+The example assumes unsigned quotient and remainder, an explicit [Boolean conversion](type-system.md#boolean-type) that maps false to zero and true to one, and a runtime `read_width()` that returns `u32`. These spellings and the conversion policy are provisional.
 
 **Proposal for review.** Allow a function marked `@comptime` to run in either context. Under this policy `dynamic_x` is legal. A stricter policy would reject this call. The function attribute alone does not settle which policy AL will adopt.
 

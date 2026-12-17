@@ -63,8 +63,11 @@ These drafts separate current design choices from proposals and open questions. 
 | [Lexical structure](docs/language/lexical-structure.md) | How can a scanner separate shifts and nested generic arguments? |
 | [Identifiers](docs/language/identifiers.md) | Which names belong to source code, the compiler, and the target ABI? |
 | [Comments](docs/language/comments.md) | How do line comments and nested blocks interact? |
-| [Type system](docs/language/type-system.md) | When does the width of an intermediate result matter? |
-| [Operators](docs/language/operators.md) | What happens when the shift count reaches the value width? |
+| [Type system](docs/language/type-system.md) | What is a Boolean, and when does the width of an intermediate result matter? |
+| [Expressions and tuples](docs/language/expressions.md) | How do blocks, lambdas, tuple construction, and destructuring differ? |
+| [Control flow](docs/language/control-flow.md) | When does a header binding run, and where is it visible? |
+| [Operators](docs/language/operators.md) | How do logical operations, bitwise operations, and shifts work? |
+| [Bit operations](docs/language/bit-operations.md) | Which bits, elements, or lanes participate in a reduction? |
 | [Definitions](docs/language/definitions.md) | Which values must be known at the declaration? |
 | [Compile-time evaluation](docs/language/compile-time-evaluation.md) | Can the same function compute static and dynamic workgroup counts? |
 

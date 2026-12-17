@@ -2,7 +2,33 @@
 
 [APL overview](../../README.md) · [Type system](type-system.md) · [Lexical structure](lexical-structure.md) · [Compile-time evaluation](compile-time-evaluation.md)
 
-**Design direction.** AL gives built-in operators fixed meanings and excludes user-defined operator overloading. Once the operand types are known, ASC can record the resolved operation without searching for a user-defined operator body. The examples below cover fixed-width integers.
+**Design direction.** AL gives built-in operators fixed meanings and excludes user-defined operator overloading. Once the operand types are known, ASC can record the resolved operation without searching for a user-defined operator body. The examples cover scalar Booleans and fixed-width integers.
+
+## Logical and bitwise operators
+
+Logical negation requires a [scalar Boolean](type-system.md#boolean-type). The working binary operator rules below keep integer masks distinct from Boolean conditions.
+
+| Spelling | Inputs | Result | Meaning |
+| --- | --- | --- | --- |
+| `!b` | `bool` | `bool` | Logical negation |
+| `a && b` | Two Booleans | `bool` | Logical conjunction |
+| `a \|\| b` | Two Booleans | `bool` | Logical disjunction |
+| `~x` | Integer of type `T` | `T` | Complement all bits within the value width |
+| `x & y` | Two integers of type `T` | `T` | Bitwise AND |
+| `x \| y` | Two integers of type `T` | `T` | Bitwise OR |
+| `x ^ y` | Two integers of type `T` | `T` | Bitwise XOR |
+
+```text
+if (status & READY_MASK) { }            # Error. The result is an integer.
+if ((status & READY_MASK) != 0) { }     # Valid. At least one selected bit is set.
+if (bit.any(status, READY_MASK)) { }    # Same predicate with a named operation.
+```
+
+See [bit tests and reductions](bit-operations.md) for the distinction between inspecting selected bits and reducing a whole integer.
+
+**Proposal.** Evaluate logical operands from left to right. Skip the right operand of `&&` when the left is false and of `||` when the left is true. The operators' Boolean types do not by themselves mandate short-circuit evaluation.
+
+AL has no comma operator. Use a [block expression](expressions.md#block-expressions) to sequence actions and compute a result, or a tuple to retain multiple results.
 
 ## Operator mapping
 
@@ -96,5 +122,7 @@ clamped    = select(s >= 32, 0u32, candidate)
 This keeps the shift count in range even if both inputs to `select` are evaluated. A mask of `N - 1` can replace the remainder only for power-of-two widths. For example, at width 24 a count of 24 wraps to zero, while `24 & 23` gives 16.
 
 ## Open questions
+
+Should short-circuit evaluation be required for both binary logical operators? The examples do not rely on a particular choice.
 
 The full table of precedences, associativity, compound assignments, signed shift counts, division by zero, and signed division overflow remains open. Explicit parentheses in these examples avoid depending on a future precedence decision.
