@@ -90,6 +90,10 @@ Assume `x: i32`, `b: bool`, and `ready()` returns `bool`.
 | `if (let ok = ready()) { }` | Error even though the initializer is Boolean. |
 | `if (let a = x; a) { }` | Error. The final expression is an integer. |
 
+## Normal exits
+
+A call through [`fn(u32) -> never`](unit-and-never.md#indirect-calls) terminates the current normal path, even when the callee is unknown. A call returning `unit` can continue. For a runtime conditional used as an expression, see the [proposed branch result rules](unit-and-never.md#branch-result-types).
+
 ## Open questions
 
 - Should the binding position accept a tuple pattern or several declarations?

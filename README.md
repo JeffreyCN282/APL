@@ -64,6 +64,10 @@ These drafts separate current design choices from proposals and open questions. 
 | [Identifiers](docs/language/identifiers.md) | Which names belong to source code, the compiler, and the target ABI? |
 | [Comments](docs/language/comments.md) | How do line comments and nested blocks interact? |
 | [Type system](docs/language/type-system.md) | What is a Boolean, and when does the width of an intermediate result matter? |
+| [Type aliases](docs/language/type-system.md#transparent-type-aliases) | How can a short name preserve the structure of a nested tuple or callback? |
+| [Function types and signatures](docs/language/functions.md) | What does a caller know when the target is selected at runtime? |
+| [Lambdas and explicit capture](docs/language/closures.md) | Which locals form an environment, and how are they captured? |
+| [Unit and never](docs/language/unit-and-never.md) | What can a caller assume about normal return and observable effects? |
 | [Expressions and tuples](docs/language/expressions.md) | How do blocks, lambdas, tuple construction, and destructuring differ? |
 | [Control flow](docs/language/control-flow.md) | When does a header binding run, and where is it visible? |
 | [Operators](docs/language/operators.md) | How do logical operations, bitwise operations, and shifts work? |

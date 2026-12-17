@@ -81,11 +81,13 @@ A block can also express a sequence of effects inside a [loop test](control-flow
 
 A [static conditional expression](compile-time-evaluation.md#selecting-a-block-expression) can choose which block supplies a value. The choice occurs at compile time, while the selected block can consume runtime inputs.
 
+Under the [proposed block rules](unit-and-never.md#functions-and-blocks), `{ }` and `{ unit }` both yield `unit`. A `unit` annotation cannot silently discard a different final value. A block that only exits through a non-returning call has type [`never`](unit-and-never.md#never).
+
 ## Lambdas
 
 **Design direction.** A lambda creates a callable value. Its body runs on invocation. An ordinary block runs when execution reaches it. This distinction matters for deferred work and repeated calls.
 
-**Illustrative syntax only.** This example avoids captures so it makes no assumptions about ownership or device address spaces.
+The lambda below uses only its parameter and literals. It has [function type](functions.md) `fn(u32) -> bool`. A lambda that uses an enclosing runtime local must name it in an [explicit capture list](closures.md#capture-lists).
 
 ```text
 let has_errors = fn(flags: u32) -> bool {
@@ -111,7 +113,7 @@ ASC should preserve a block's scope and result during lowering. It need not intr
 
 ## Open questions
 
-- Choose between a trailing value and an explicit result marker. Specify line breaks, empty blocks, and control flow that leaves a block early.
+- Choose between a trailing value and an explicit result marker. Specify line breaks and control flow that leaves a block early.
 - Decide the syntax for empty and singleton tuples, trailing commas, nested patterns, and ignored elements.
-- Specify lambda parameter inference, captures, lifetimes, and movement across device boundaries.
+- Review contextual parameter inference and specify capture lifetimes, ownership and movement across device boundaries.
 - Decide the general status of assignment expressions and increment operators separately. Removing comma expressions does not settle either question.

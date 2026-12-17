@@ -34,6 +34,8 @@ Accept UTF-8 source. Use ASCII for the first identifier grammar. Keep byte range
 | Shift | `</`, `/>` | Form one shift token when adjacent |
 | Header separator | `;` | Separate a [header binding](control-flow.md#header-syntax) from its test |
 | Logical and bitwise | `!`, `!=`, `&&`, `&` | Recognize adjacent multi-character spellings before their prefixes |
+| Function result | `fn(i32) -> bool` | Recognize the adjacent `->` as one token |
+| Capture list | `fn[copy x]` | Keep the brackets separate from the words |
 | Attribute | `@comptime` | Emit `@` followed by the word `comptime` |
 | Comments | `#`, `#$`, `$#` | Follow the [comment states](comments.md#scanning-rules) |
 | Quoted text | `"#$"` | Delimiters inside the literal have no comment effect |
@@ -70,6 +72,8 @@ In this table, spaces in the output column separate tokens. Comments are omitted
 | `x/>2u32` | `x /> 2u32` | Adjacent right shift |
 | `a#$$#b` | `a b` | An empty comment separates two words |
 | `a<#$$#/b` | `a < / b` | Removing a comment cannot manufacture a shift |
+| `fn()->unit` | `fn ( ) -> unit` | The return arrow is one token |
+| `fn[ref mut x]()` | `fn [ ref mut x ] ( )` | An [explicit capture](closures.md#capture-lists) precedes the parameters |
 | `@comptime fn f()` | `@ comptime fn f ( )` | Attribute followed by a declaration |
 | `0..<K` | `0 ..< K` | The range in the README needs two dots after the integer |
 
