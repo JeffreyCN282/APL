@@ -4,6 +4,31 @@
 
 **Design direction.** AL uses strong static typing with local inference. A reader should be able to determine a built-in operation from its spelling and the static types of its operands. The compiler can publish that decision through ASIL even when the author omits a type annotation.
 
+## Boolean type
+
+**Design direction.** The built-in scalar type `bool` has exactly two values, `true` and `false`. A comparison produces a Boolean for scalar operands. Each [control-flow condition](control-flow.md) must have type `bool`. This rule also applies to contract predicates such as `requires group_size > 0u32`. An integer, pointer, tuple, or vector cannot implicitly supply a truth value.
+
+```text
+let x: i32 = 1
+let b: bool = true
+let present = x != 0
+
+if (b) { consume(x) }
+if (!b) { wait() }
+if (present) { record(x) }
+if (x) { }                  # Error. Expected bool, found i32.
+```
+
+The literals in this example use the surrounding `i32` context. A test for a positive count, a nonzero count, and a particular status bit express different intentions. ASC can diagnose an integer test without choosing a replacement for the author.
+
+**Working proposal.** Disallow implicit conversion in the other direction as well. Under this rule `let n: u32 = true` and `b + 1u32` are errors. The explicit conversion `u32(b)` in the [group-count example](compile-time-evaluation.md#one-function-two-contexts) would produce zero or one. The conversion syntax and the in-memory representation of `bool` remain open.
+
+### Masks and uniformity
+
+A comparison of two vectors may produce a Boolean mask. Under the proposed vector model, `any(mask)` and `all(mask)` ask two different questions and both yield a scalar Boolean. A lane-wise `select(mask, a, b)` produces a vector. A mask cannot be used directly as an `if` test.
+
+A scalar Boolean can vary between GPU lanes. Its type alone gives no guarantee of uniform control flow. ASC must analyze the value's origin and the relevant [participation domain](bit-operations.md#reduction-domains) separately.
+
 ## Local inference
 
 ```text

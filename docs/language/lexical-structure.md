@@ -6,7 +6,7 @@
 
 ## Reading these notes
 
-The seven language notes describe a language under design. **Design direction** records the behavior the examples aim to preserve. **Proposal** marks a choice that still needs review. **Open questions** identify cases for which the examples do not establish a rule. Code fragments are test inputs for a future front end.
+The language notes describe a language under design. **Design direction** records the behavior the examples aim to preserve. **Proposal** marks a choice that still needs review. **Open questions** identify cases for which the examples do not establish a rule. Code fragments are test inputs for a future front end.
 
 ## Design direction
 
@@ -32,6 +32,8 @@ Accept UTF-8 source. Use ASCII for the first identifier grammar. Keep byte range
 | Delimiters | `( ) [ ] { } , :` | Keep each delimiter separate |
 | Generic or comparison | `<`, `>` | Leave the role of each angle bracket to the parser |
 | Shift | `</`, `/>` | Form one shift token when adjacent |
+| Header separator | `;` | Separate a [header binding](control-flow.md#header-syntax) from its test |
+| Logical and bitwise | `!`, `!=`, `&&`, `&` | Recognize adjacent multi-character spellings before their prefixes |
 | Attribute | `@comptime` | Emit `@` followed by the word `comptime` |
 | Comments | `#`, `#$`, `$#` | Follow the [comment states](comments.md#scanning-rules) |
 | Quoted text | `"#$"` | Delimiters inside the literal have no comment effect |
@@ -54,6 +56,8 @@ In this table, spaces in the output column separate tokens. Comments are omitted
 | `0..<K` | `0 ..< K` | The range in the README needs two dots after the integer |
 
 The scanner can succeed on a sequence the grammar later rejects. For example, the separated `<` and `/` above need not form a valid expression.
+
+The scanner emits the same comma token for `f(x, y)`, `(x, y)`, and `let (x, y) = pair`. The parser determines whether the enclosing construct is an argument list, a [tuple expression or a binding pattern](expressions.md#grouping-and-construction). No production gives comma a sequencing role.
 
 ## Open questions for the parser
 
