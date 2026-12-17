@@ -60,7 +60,7 @@ These drafts separate current design choices from proposals and open questions. 
 
 | Topic | Question |
 | --- | --- |
-| [Lexical structure](docs/language/lexical-structure.md) | How can a scanner separate shifts and nested generic arguments? |
+| [Lexical structure](docs/language/lexical-structure.md#maximal-munch) | Why does maximal munch distinguish `Value<T>=x` from `Value<T> = x`? |
 | [Identifiers](docs/language/identifiers.md) | Which names belong to source code, the compiler, and the target ABI? |
 | [Comments](docs/language/comments.md) | How do line comments and nested blocks interact? |
 | [Type system](docs/language/type-system.md) | What is a Boolean, and when does the width of an intermediate result matter? |
@@ -70,6 +70,7 @@ These drafts separate current design choices from proposals and open questions. 
 | [Bit operations](docs/language/bit-operations.md) | Which bits, elements, or lanes participate in a reduction? |
 | [Definitions](docs/language/definitions.md) | Which values must be known at the declaration? |
 | [Compile-time evaluation](docs/language/compile-time-evaluation.md) | Can the same function compute static and dynamic workgroup counts? |
+| [Static conditional compilation](docs/language/compile-time-evaluation.md#static-conditional-compilation) | How can `@comptime if` select a runtime implementation for one build? |
 
 ### Demo 1 — A portable matrix product
 
@@ -379,6 +380,8 @@ ASC is the proposed compiler, semantic server, and interactive entry point. Thes
 4. **Select and verify a plan.** Match the target profile, check resource limits and numerical constraints, and reject illegal candidates.
 5. **Lower and emit.** Use a compatible backend at the appropriate AIR level. An initial CPU implementation can use LLVM IR for native code generation.
 6. **Validate.** Compare against a reference implementation and retain diagnostics, selected schedules, and measurements for review.
+
+The [ASC diagnostics proposal](docs/compiler/diagnostics.md) shows how a single parser error can drive a terminal message, an IDE quick fix and a structured response for an AI agent.
 
 ### Compilation modes and agent context
 

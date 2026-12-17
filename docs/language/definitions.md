@@ -2,7 +2,7 @@
 
 [APL overview](../../README.md) · [Type system](type-system.md) · [Compile-time evaluation](compile-time-evaluation.md)
 
-**Design direction.** A `define` declaration binds a name to an immutable, typed value. ASC must be able to compute the initializer at the point of definition. If it cannot, the declaration is ill-formed. An implementation may defer its internal work only if it preserves these visibility rules and diagnoses invalid definitions even when unused.
+**Design direction.** A `define` declaration binds a name to an immutable, typed value. ASC must be able to compute the initializer at the point of definition. If it cannot, the declaration is ill-formed. An implementation may defer its internal work only if it preserves these visibility rules and diagnoses invalid definitions even when unused. A declaration inside an inactive [static branch](compile-time-evaluation.md#static-conditional-compilation) is excluded from that configuration.
 
 ## Example
 

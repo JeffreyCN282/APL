@@ -40,6 +40,24 @@ Accept UTF-8 source. Use ASCII for the first identifier grammar. Keep byte range
 
 Within a lexical state, pick the longest recognized spelling. This table covers the examples. It leaves the full punctuation, literal, and keyword inventories open. In particular, the README uses words such as `algorithm` and `schedule` whose status as reserved or contextual keywords needs a grammar decision.
 
+## Maximal munch
+
+**Design direction.** At each position, consume the longest valid token in the current lexical state. Token boundaries depend only on the source and lexical state. Neither the parser's expectations nor symbol lookup can split a token or join separated tokens.
+
+In code, adjacent `>=` and `<=` always form single comparison tokens. To close a generic argument list immediately before assignment, separate `>` from `=` with whitespace. A comment also separates tokens. In `>>=`, the first `>` stands alone because AL uses `/>` for right shift and has no `>>` or `>>=` token. The next scan consumes `>=`.
+
+| Input | Significant tokens | Interpretation |
+| --- | --- | --- |
+| `a>=b` | `a >= b` | Greater than or equal |
+| `a<=b` | `a <= b` | Less than or equal |
+| `Value<a>=b` | `Value < a >= b` | No separate generic closer and assignment |
+| `Value<a> = b` | `Value < a > = b` | Separate closer and assignment in a declaration |
+| `Value<Value<i32>>=b` | `Value < Value < i32 > >= b` | The outer closer is missing in a type position |
+| `Value<Value<i32>> = b` | `Value < Value < i32 > > = b` | Two closers followed by assignment |
+| `a>#$$#=b` | `a > = b` | A block comment separates the tokens |
+
+The scanner succeeds on `let x: Value<i32>=b`. The parser expects `>` after `i32` and encounters `>=`. ASC can [suggest a space](../compiler/diagnostics.md#one-error-two-views) at this location. An editor must preserve the boundary when formatting valid code. Removing the space from `> =` changes the token stream.
+
 ### Token boundary tests
 
 In this table, spaces in the output column separate tokens. Comments are omitted from that column.
@@ -62,6 +80,5 @@ The scanner emits the same comma token for `f(x, y)`, `(x, y)`, and `let (x, y) 
 ## Open questions for the parser
 
 - **Generic calls.** Both readings of `a<b>(c)` begin with the same tokens. Decide whether to restrict comparison chains, give explicit type application a distinct spelling, or specify another syntactic rule.
-- **Closing angle followed by assignment.** If `>=` is one token, `Vector<u32>=v` needs a rule. The drafts write `Vector<u32> = v` with a space. No mandatory spacing rule has been adopted.
 - **Line boundaries.** Decide whether a line break inside a block comment can end a statement. Keeping the original line breaks allows this decision to stay in the parser.
 - **Literals.** Specify escapes, digit separators, valid suffixes, and the boundary between a number, a member access, and a range.

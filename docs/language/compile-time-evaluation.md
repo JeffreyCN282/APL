@@ -2,7 +2,68 @@
 
 [APL overview](../../README.md) · [Definitions](definitions.md) · [Operators](operators.md) · [Type system](type-system.md)
 
-**Design direction.** A [definition](definitions.md) requires a value at its declaration. The `@comptime` attribute describes a function's ability to participate in that evaluation. A compiler optimization can also precompute ordinary expressions when doing so preserves observable behavior.
+**Design direction.** A [definition](definitions.md) requires a value at its declaration. On a function, `@comptime` marks a candidate for compile-time evaluation. On an `if`, it requires [static branch selection](#static-conditional-compilation). A compiler optimization can also precompute ordinary expressions when doing so preserves observable behavior.
+
+## Static conditional compilation
+
+**Design direction.** `@comptime if` selects whole blocks while compiling a particular configuration. Selection is mandatory even with optimizations disabled. The selected block can still perform runtime work.
+
+```text
+define USE_DEVICE_QUEUE: bool = false
+
+@comptime if (USE_DEVICE_QUEUE) {
+    submit_device(packet)
+} else {
+    submit_host(packet)
+}
+```
+
+A host build needs `submit_host` and the runtime value `packet`. It can compile without a declaration of `submit_device`. Changing the definition to `true` makes that declaration necessary. An ordinary `if` checks both bodies even when the optimizer can prove its condition false.
+
+### Selection rules
+
+1. **Scan and parse the entire construct.** Every branch must be valid AL syntax, including nested branches. Report malformed expressions, unmatched delimiters and unterminated comments anywhere. A conditional cannot splice tokens, half a declaration or part of a parameter list into its surroundings.
+2. **Select in source order.** The leading attribute covers the entire `if` / `else if` / `else` chain. Each reached test must evaluate at compile time to a [scalar `bool`](type-system.md#boolean-type). Stop at the first true test. Skip semantic checks on later tests. A runtime input, a non-Boolean result or a failed required evaluation is an error. ASC cannot fall back to a runtime branch.
+3. **Analyze the selected block.** Resolve names, check types and enforce required evaluations there. Inactive bodies contribute no bindings, required evaluations, symbol dependencies or executable AIR to this configuration. Apply the same rules recursively inside the selected block.
+4. **Preserve runtime behavior.** Lower only the chosen block, with no runtime test for the static choice. When all tests are false and there is no `else`, a statement contributes no code.
+
+The editor can retain the complete syntax tree and dim inactive regions. If a configuration input changes, ASC must revisit selection and refresh the active dependencies. Compiling a single configuration gives no guarantee that inactive bodies are semantically valid elsewhere.
+
+### Selecting a block expression
+
+**Proposed syntax.** Use the [block result rule](expressions.md#block-expressions) to bind a value outside the conditional. Require a final `else` in value position so every configuration has a result.
+
+```text
+define HAS_TENSOR: bool = false
+define HAS_SIMD: bool = true
+
+let result = @comptime if (HAS_TENSOR) {
+    tensor_matmul(a, b)
+} else if (HAS_SIMD) {
+    simd_matmul(a, b)
+} else {
+    scalar_matmul(a, b)
+}
+```
+
+Here ASC checks the call to `simd_matmul` and infers the type of `result` from its return type. The other two calls need no declarations in this build. The matrices may arrive at runtime. Using `define` instead of `let` would also require the selected result itself to be computable at compile time.
+
+### Front-end test cases
+
+Assume `ready()` reads a device register and returns `bool`. Assume `missing()` has no declaration. Each row stands alone.
+
+| Input | Expected result |
+| --- | --- |
+| `@comptime if (false) { missing() }` | Accept. There is no active call. |
+| `@comptime if (true) { missing() }` | Reject the unresolved name. |
+| `@comptime if (false) { let x = }` | Reject the missing expression during parsing. |
+| `@comptime if (false) { define R = ready() }` | Accept. The inactive definition requires no evaluation. |
+| `@comptime if (ready()) { }` | Reject the runtime test. [Explain the dependency](../compiler/diagnostics.md#explaining-static-conditions). |
+| `@comptime if (1u32) { }` | Reject the integer even though its value is known. |
+| `@comptime if (true) { } else if (ready()) { }` | Parse the second test and skip its evaluation. |
+| `let x = @comptime if (false) { 1u32 }` | Reject the missing fallback under the expression proposal. |
+
+**Open questions.** The examples use expression-only tests and ordinary block scope. Header bindings, conditional declarations at module scope and visibility beyond a selected block need separate rules. A possible future `@comptime for` would require static expansion. A loop unrolling hint alone cannot supply that guarantee.
 
 ## One function, two contexts
 
@@ -78,7 +139,7 @@ A first implementation can stop after step 1. The function example describes the
 
 ## Failure modes and open questions
 
-- Required evaluation failures must be reported even if the declaration goes unused. A missed optional optimization alone should leave a valid runtime program intact.
+- Required evaluation failures in active code must be reported even if the declaration goes unused. A missed optional optimization alone should leave a valid runtime program intact.
 - Should `@comptime` allow both execution contexts? Is a separate compile-time-only attribute necessary?
 - Which control-flow and recursion constructs should be allowed, and how should an evaluation budget be specified? A required evaluation that exceeds its budget needs a distinct diagnostic.
-- Should the compiler validate every possible path of an attributed function or only the path taken by a particular call? Define the type-checking obligations separately.
+- Which paths through ordinary runtime control flow in an attributed function must the evaluator support? Static conditionals follow the selection rules above.
