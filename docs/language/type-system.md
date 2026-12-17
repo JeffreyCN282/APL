@@ -89,6 +89,56 @@ These are separate questions. A value can have a known static type even when its
 
 The table describes bindings. Whether an immutable binding permits mutation through a reference is a separate question for the memory model. A compiler may fold a particular `let` without making its use in a constant-only position legal.
 
+## Transparent type aliases
+
+**Design direction.** A `type` declaration gives an existing type another source name. It preserves the underlying type's identity, layout and operations. No conversion is needed between an alias and its expansion.
+
+```text
+type Index = u32
+type Coordinate = (i32, i32)
+type Rectangle = (Coordinate, Coordinate)
+type Color = (f32, f32, f32, f32)
+type Vertex = (Coordinate, Color)
+type Handler = fn(Vertex) -> unit
+type RenderTask = (u64, (u32, u32, u32), (Rectangle, Color), Handler)
+
+let origin: Coordinate = (0i32, 0i32)
+let bounds: Rectangle = (origin, (640i32, 480i32))
+let (top_left, bottom_right) = bounds
+```
+
+Here `top_left` has the same type as `(i32, i32)`. `Rectangle` retains two levels of grouping. It cannot bind to a flat four-element tuple. Given a `task: RenderTask`, successive [destructuring bindings](expressions.md#one-evaluation-two-bindings) recover its parts.
+
+```text
+let (task_id, dimensions, region, handler) = task
+let (width, height, depth) = dimensions
+let (rect, color) = region
+handler((origin, color))
+```
+
+The last call passes one `Vertex` to a [function value](functions.md). Passing two arguments would change the call shape. ASIL should retain the source spelling for display alongside the canonical type used for equality checks.
+
+### Generic aliases
+
+**Proposal.** Substitute explicit type arguments before comparing the resulting types.
+
+```text
+type Pair<T> = (T, T)
+type Triple<T> = (T, T, T)
+type BinaryOp<T> = fn(T, T) -> T
+type Task<T> = fn() -> T
+
+type BoxCorners = Pair<Pair<i32>>
+type ComputeTask = Task<f32>
+type RenderCommand = Task<unit>
+```
+
+`BoxCorners` expands to the same type as `Rectangle`. `RenderCommand` expands to `fn() -> unit`. The two adjacent closing angles in `BoxCorners` follow [maximal munch](lexical-structure.md#maximal-munch). Recursive aliases and the exact generic parameter grammar remain open.
+
+## Callable and result types
+
+A [function type](functions.md#type-grammar-and-compatibility) describes a call. A [capturing lambda](closures.md) also carries an environment. The result type distinguishes [`unit` and `never`](unit-and-never.md). One admits a single value and the other admits none. The latter rules out normal return even when the caller only knows the function type.
+
 ## Beyond scalar integers
 
 The [matrix product in the README](../../README.md#al-source-language) uses `read tensor<f16,M,K>` and `read tensor<f16,K,N>`. The two appearances of `K` impose an equality constraint. A type checker can diagnose a mismatch before choosing CPU vector instructions or a GPU tile size. The algorithm explicitly widens operands to `f32` and supplies its own arithmetic contract.

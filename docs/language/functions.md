@@ -1,0 +1,144 @@
+# Function types and signatures
+
+[APL overview](../../README.md#language-design-notes) · [Type aliases](type-system.md#transparent-type-aliases) · [Closures](closures.md) · [Unit and never](unit-and-never.md)
+
+**Design direction.** AL treats functions as values. A program can bind, pass, return and call a function using its type. Reading the name of a function yields the function value. Parentheses after that value invoke it.
+
+## From declaration to call
+
+```text
+fn funcA(x: i32, y: f32) -> bool {
+    return x > 0i32 && y > 0.0f32
+}
+
+fn funcB(a: i32, b: f32) -> bool {
+    return a < 0i32 && b < 0.0f32
+}
+
+let funcRef: fn(i32, f32) -> bool = funcA
+let other = funcB
+let accepted = funcRef(10i32, 0.5f32)
+```
+
+Both bindings have type `fn(i32, f32) -> bool`. The last line produces `true`. No address-of or dereference operator is needed. The compiler can infer the type of `other` because `funcB` resolves to one concrete function here.
+
+| Concept | Example | What it tells a caller |
+| --- | --- | --- |
+| Source name | `funcA` | Which declaration to look up in scope |
+| Declaration signature | `fn funcA(x: i32, y: f32) -> bool` | The declared name, any generic parameters, named inputs and result |
+| Function type | `fn(i32, f32) -> bool` | Ordered parameter types and result type for a call |
+| Symbol identity | `F2101` | Which function an ASIL query addresses in a snapshot |
+| Contract | Preconditions, effects and guarantees | Which calls are permitted and which assumptions a caller may use |
+| Implementation | Algorithm and schedules | How the function computes its result on a particular target |
+
+The two declarations share a call shape. Their parameter names, symbol identities and bodies can differ. The term *signature* here describes the declaration interface. It does not settle overload resolution or linker naming.
+
+## Type grammar and compatibility
+
+```ebnf
+function_type = "fn", "(", [ type, { ",", type } ], ")", "->", type ;
+```
+
+The fragment spells out the result even for a function returning [`unit`](unit-and-never.md#unit). The first examples assume the same calling convention, target domain, parameter modes and contract obligations. Under those assumptions, compare arity, ordered parameter types and the result after expanding transparent aliases. Use exact type matching in this initial model.
+
+| Type | Meaning |
+| --- | --- |
+| `fn() -> unit` | No arguments, one possible normal result |
+| `fn(unit) -> unit` | One argument of type `unit` |
+| `fn(u32, u32) -> (u32, bool)` | Two arguments, one tuple result |
+| `fn((u32, u32)) -> bool` | A single pair as input |
+| `fn(fn(i32) -> bool, i32) -> bool` | A function and an integer as inputs |
+| `fn(u32) -> never` | No normal return, even through an indirect call |
+
+```text
+let bad = funcRef(10u32, 0.5f32)    # Error. Expected i32 for argument 1, found u32.
+```
+
+The explicit suffix fixes the first argument's type. Its numerical value fitting in `i32` cannot change that type. A [diagnostic](../compiler/diagnostics.md) can point to the literal and suggest `10i32` if a signed literal was intended.
+
+## Higher-order functions
+
+```text
+type Predicate = fn(i32, f32) -> bool
+
+fn choose(positive: bool) -> Predicate {
+    if (positive) {
+        return funcA
+    }
+    return funcB
+}
+
+fn test(p: Predicate, x: i32, y: f32) -> bool {
+    return p(x, y)
+}
+
+let selected = choose(false)
+let ok = test(selected, 10i32, 0.5f32)    # false
+```
+
+The same `Predicate` alias works in a parameter, a result and a local binding. A [noncapturing lambda](closures.md#plain-functions-and-capturing-lambdas) can supply the same type.
+
+## Selecting a function at compile time
+
+```text
+define USE_PRODUCT = true
+type BinaryOp = fn(i32, i32) -> i32
+
+fn sum(a: i32, b: i32) -> i32 {
+    return a + b
+}
+
+fn product(a: i32, b: i32) -> i32 {
+    return a * b
+}
+
+let op: BinaryOp = @comptime if (USE_PRODUCT) {
+    product
+} else {
+    sum
+}
+
+let result = op(6i32, 7i32)    # 42
+```
+
+[Static selection](compile-time-evaluation.md#selecting-a-block-expression) determines the target. It places no compile-time requirement on the operands of a later call. ASC can turn that call into a direct call and may inline the body. The language does not promise either optimization.
+
+**Specialization proposal.** A parameter such as `@comptime op: BinaryOp` could require a known function identity at the call site. ASC could specialize the following function for each operation while leaving `x` and `y` dynamic.
+
+```text
+fn apply(@comptime op: BinaryOp, x: i32, y: i32) -> i32 {
+    return op(x, y)
+}
+
+let total = apply(sum, x, y)
+let area = apply(product, x, y)
+```
+
+Knowing the callee and evaluating its body at compile time are separate capabilities. The parameter proposal leaves the [function evaluation policy](compile-time-evaluation.md#one-function-two-contexts) open.
+
+## ASIL and AIR
+
+**Proposed ASIL view.** Intern the canonical type once per semantic snapshot. Retain the source alias for display and the function ID for navigation.
+
+```text
+T2048 = fn(i32, f32) -> bool
+alias Predicate = T2048
+F2101 = funcA(x, y) : T2048
+F2102 = funcB(a, b) : T2048
+V3072 = funcRef : T2048 = F2101
+```
+
+```text
+semantic.get_type("T2048")
+semantic.get_signature("F2101")
+semantic.get_contract("F2101")
+semantic.get_algorithm("F2101")
+```
+
+An editor can display the parameter names from the declaration when the target is known. An indirect caller with only `T2048` still knows the argument and result types. It cannot infer purity from that type. AIR should preserve the callee identity when known and record the call type and required guarantees otherwise. A target that cannot implement a remaining indirect call needs a lowering strategy or a diagnostic.
+
+## Open decisions
+
+- Decide whether ordinary function names may be overloaded. The examples require unambiguous resolution. One option is to use unique names and explicit generic instantiation such as `process<i32>`.
+- Specify how effects, access modes, address spaces, device domains and calling conventions participate in compatibility. A higher-order call must preserve the callee's preconditions and the caller's required guarantees.
+- Decide whether a missing result annotation abbreviates `-> unit`, and how generic built-ins become concrete function values.

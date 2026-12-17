@@ -48,6 +48,8 @@ let result = @comptime if (HAS_TENSOR) {
 
 Here ASC checks the call to `simd_matmul` and infers the type of `result` from its return type. The other two calls need no declarations in this build. The matrices may arrive at runtime. Using `define` instead of `let` would also require the selected result itself to be computable at compile time.
 
+The [function selection example](functions.md#selecting-a-function-at-compile-time) chooses a callable while keeping its arguments dynamic. A [unit-valued conditional](unit-and-never.md#functions-and-blocks) can retain an observable operation in only one configuration.
+
 ### Front-end test cases
 
 Assume `ready()` reads a device register and returns `bool`. Assume `missing()` has no declaration. Each row stands alone.
