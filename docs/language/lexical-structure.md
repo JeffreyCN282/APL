@@ -23,7 +23,7 @@ The nested type ends in two single `>` tokens. The expression has one `/>` token
 
 ## Proposal for the first scanner
 
-Accept UTF-8 source. Use ASCII for the first identifier grammar. Keep byte ranges for tokens and comments so a diagnostic can point to the original input. Treat LF and CRLF as one line break each. Preserve line breaks until the parser has a rule for continuing expressions across lines.
+Scan a [validated UTF-8 snapshot](../compiler/source-encoding.md). Use ASCII for the first identifier grammar. Keep byte ranges for tokens and comments so a diagnostic can point to the original input. Treat LF and CRLF as one line break each. Preserve line breaks until the parser has a rule for continuing expressions across lines.
 
 | Family | Sample input | Scanner output or action |
 | --- | --- | --- |
@@ -38,7 +38,10 @@ Accept UTF-8 source. Use ASCII for the first identifier grammar. Keep byte range
 | Capture list | `fn[copy x]` | Keep the brackets separate from the words |
 | Attribute | `@comptime` | Emit `@` followed by the word `comptime` |
 | Comments | `#`, `#$`, `$#` | Follow the [comment states](comments.md#scanning-rules) |
+| Text literals | `'x'`, `"x"`, `u16"x"` | Produce a scalar, UTF-8 string or UTF-16 string token according to the [literal spelling](text.md#literals) |
 | Quoted text | `"#$"` | Delimiters inside the literal have no comment effect |
+
+Recognize the adjacent prefix in `u16"x"` before committing to the word `u16`. The input `u16 "x"` contains two tokens. Comments cannot bridge a prefix and a quote. Text inside quotes follows literal rules, including escaped delimiters.
 
 Within a lexical state, pick the longest recognized spelling. This table covers the examples. It leaves the full punctuation, literal, and keyword inventories open. In particular, the README uses words such as `algorithm` and `schedule` whose status as reserved or contextual keywords needs a grammar decision.
 

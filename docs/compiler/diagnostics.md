@@ -48,7 +48,7 @@ A tool can consume the same finding without parsing the message.
 }
 ```
 
-Ranges use zero-based UTF-8 byte offsets with an exclusive end. The terminal prints one-based lines and columns. An IDE adapter converts offsets against the same snapshot into its client's position encoding. The code identifies the diagnostic across translations. A client should use structured fields for logic and reserve the message for display.
+Ranges use zero-based UTF-8 byte offsets with an exclusive end in the [validated source snapshot](source-encoding.md#a-diagnostic-across-encodings). The terminal prints one-based lines and columns. An IDE adapter converts offsets against the same snapshot into its client's position encoding. The code identifies the diagnostic across translations. A client should use structured fields for logic and reserve the message for display.
 
 ### Repair and revalidation
 

@@ -90,6 +90,10 @@ Assume `x: i32`, `b: bool`, and `ready()` returns `bool`.
 | `if (let ok = ready()) { }` | Error even though the initializer is Boolean. |
 | `if (let a = x; a) { }` | Error. The final expression is an integer. |
 
+## Per-invocation control flow
+
+In an [SPMD entry](spmd.md), an ordinary conditional selects a path per invocation. Reaching a workgroup barrier from only a subset of required participants can invalidate a schedule. See [divergence and synchronization](spmd.md#divergence-and-synchronization).
+
 ## Normal exits
 
 A call through [`fn(u32) -> never`](unit-and-never.md#indirect-calls) terminates the current normal path, even when the callee is unknown. A call returning `unit` can continue. For a runtime conditional used as an expression, see the [proposed branch result rules](unit-and-never.md#branch-result-types).
