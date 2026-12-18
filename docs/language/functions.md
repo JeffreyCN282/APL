@@ -2,7 +2,7 @@
 
 [APL overview](../../README.md#language-design-notes) · [Type aliases](type-system.md#transparent-type-aliases) · [Closures](closures.md) · [Unit and never](unit-and-never.md)
 
-**Design direction.** AL treats functions as values. A program can bind, pass, return and call a function using its type. Reading the name of a function yields the function value. Parentheses after that value invoke it.
+**Design direction.** AL treats functions as values. A program can bind, pass, return and call a function using its type. A uniquely resolved name yields a function value. An [overloaded reference](overloading.md#function-references) requires a locally known target type. Parentheses after a value invoke it.
 
 ## From declaration to call
 
@@ -27,11 +27,12 @@ Both bindings have type `fn(i32, f32) -> bool`. The last line produces `true`. N
 | Source name | `funcA` | Which declaration to look up in scope |
 | Declaration signature | `fn funcA(x: i32, y: f32) -> bool` | The declared name, any generic parameters, named inputs and result |
 | Function type | `fn(i32, f32) -> bool` | Ordered parameter types and result type for a call |
+| [Overload key](overloading.md) | `(S1, funcA, [i32, f32])` | Which declaration matches the name and ordered inputs in scope |
 | Symbol identity | `F2101` | Which function an ASIL query addresses in a snapshot |
 | Contract | Preconditions, effects and guarantees | Which calls are permitted and which assumptions a caller may use |
 | Implementation | Algorithm and schedules | How the function computes its result on a particular target |
 
-The two declarations share a call shape. Their parameter names, symbol identities and bodies can differ. The term *signature* here describes the declaration interface. It does not settle overload resolution or linker naming.
+The two declarations share a call shape. Their parameter names, symbol identities and bodies can differ. The declaration signature includes the result. ASC selects an overload from its inputs, then checks the full type. A target can emit more than one physical entry for a single semantic function.
 
 ## Type grammar and compatibility
 
@@ -39,7 +40,7 @@ The two declarations share a call shape. Their parameter names, symbol identitie
 function_type = "fn", "(", [ type, { ",", type } ], ")", "->", type ;
 ```
 
-The fragment spells out the result even for a function returning [`unit`](unit-and-never.md#unit). The first examples assume the same calling convention, target domain, parameter modes and contract obligations. Under those assumptions, compare arity, ordered parameter types and the result after expanding transparent aliases. Use exact type matching in this initial model.
+The fragment spells out the result even for a function returning [`unit`](unit-and-never.md#unit). AL uses one native call model. [Physical calling conventions](../compiler/calling-conventions.md) belong to target lowering. The first examples assume the same target domain, parameter modes and contract obligations. Under those assumptions, compare arity, ordered parameter types and the result after expanding transparent aliases. Use exact type matching in this initial model.
 
 | Type | Meaning |
 | --- | --- |
@@ -139,6 +140,5 @@ An editor can display the parameter names from the declaration when the target i
 
 ## Open decisions
 
-- Decide whether ordinary function names may be overloaded. The examples require unambiguous resolution. One option is to use unique names and explicit generic instantiation such as `process<i32>`.
-- Specify how effects, access modes, address spaces, device domains and calling conventions participate in compatibility. A higher-order call must preserve the callee's preconditions and the caller's required guarantees.
+- Specify how effects, access modes, address spaces and device domains participate in compatibility. A higher-order call must preserve the callee's preconditions and the caller's required guarantees.
 - Decide whether a missing result annotation abbreviates `-> unit`, and how generic built-ins become concrete function values.

@@ -50,6 +50,10 @@ Under the working integer rules, both results have type `u8`. The first value is
 
 The order of conversion is observable. `u32(a + b)` widens the wrapped value 4. Widening both inputs before adding yields 260. The notation `u32(x)` illustrates a lossless conversion here.
 
+### Numeric literals and calls
+
+An explicit numeric suffix fixes the literal type. A direct named call assigns unsuffixed numeric literals their language defaults before [exact overload lookup](overloading.md#direct-calls-and-literals). The rule applies even if the name has only one declaration. An explicit initializer annotation can supply the literal type directly. This distinction keeps adding a new overload from changing the meaning of a previously accepted numeric call.
+
 ## Fixed-width integers
 
 **Working proposal.** Keep signed and unsigned integer types distinct. The examples assume two's complement for signed integers and ordinary binary for unsigned integers. A value of width *N* has the following ranges.
@@ -147,7 +151,7 @@ The integer rule for wrapping addition does not define floating-point addition. 
 
 ## Open questions
 
-- Which type does an unsuffixed integer take when no expected type is available?
+- Which integer and floating-point types should serve as the language defaults for unsuffixed literals?
 - How should the parser and type checker represent the minimum signed value, such as `-128i8`?
 - Should narrowing, sign conversion, and bit reinterpretation have distinct spellings?
 - Which integer widths, scalar floating-point formats, and aggregate types belong to the first portable profile?

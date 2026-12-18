@@ -101,7 +101,7 @@ entry(env, x) = env.a * x + env.b
 invoke(f, x) = entry(f.environment, x)
 ```
 
-This sketch describes access to captured data. It leaves storage and ABI to the target. An inlined call can keep copied fields in SSA values. An escaping closure may need longer-lived storage. Neither case requires a specific two-pointer layout or an unconditional heap allocation.
+This sketch describes access to captured data. It leaves storage and ABI to the target. An inlined call can keep copied fields in SSA values. An escaping closure may need longer-lived storage. Neither case requires a specific two-pointer layout or an unconditional heap allocation. See [ABI lowering](../compiler/calling-conventions.md#which-calls-may-change-convention) for the constraints on escaping callables.
 
 On a GPU, a copied value proven uniform within a subgroup may fit a scalar register. A varying value may need per-lane storage. References must preserve address space, aliasing and lifetime constraints. Capturing by value alone establishes no uniformity guarantee.
 

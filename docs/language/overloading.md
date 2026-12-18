@@ -1,0 +1,142 @@
+# Function overloading
+
+[Function types and signatures](functions.md) · [Type system](type-system.md) · [Calling conventions and ABI](../compiler/calling-conventions.md)
+
+**Design direction.** AL resolves ordinary overloads at compile time by exact lookup. A caller supplies a name and an ordered list of argument types. The selected declaration supplies the result type. No implicit conversion, candidate ranking or search through later statements participates in selection.
+
+## What distinguishes declarations
+
+Consider a declaration in scope `S1`.
+
+```text
+fn process(x: i32, y: f32) -> bool {
+    return x > 0i32 && y > 0.0f32
+}
+```
+
+| View | Example | Purpose |
+| --- | --- | --- |
+| Declaration signature | `fn process(x: i32, y: f32) -> bool` | Describe the source interface to readers and ASIL clients |
+| Function type | `fn(i32, f32) -> bool` | Check a function value against a complete expected type |
+| Overload key | `(S1, process, [i32, f32])` | Select one declaration in the resolved scope |
+| Function identity | `F3104` | Refer to the selected declaration across semantic queries |
+
+The key includes arity through the length of the ordered parameter list. It excludes parameter names, the function's own return type, physical calling conventions and schedules. Expand [transparent aliases](type-system.md#transparent-type-aliases) recursively before comparison. Preserve tuple boundaries and complete function parameter types.
+
+Each row describes an independent pair of declarations in the same scope. Assume `type Index = u32`.
+
+| First | Second | Outcome |
+| --- | --- | --- |
+| `f(i32)` | `f(u32)` | Distinct signedness |
+| `f(i32)` | `f(i32, f32)` | Distinct arity |
+| `f(i32, f32)` | `f(f32, i32)` | Distinct order |
+| `f((i32, f32))` | `f(i32, f32)` | One pair versus two arguments |
+| `run()` | `run(unit)` | Distinct even if both use zero physical argument bytes |
+| `f(x: i32)` | `f(y: i32)` | Duplicate key |
+| `load(Index)` | `load(u32)` | Duplicate after alias expansion |
+| `read() -> i32` | `read() -> f32` | Duplicate even with an annotated caller |
+| `run() -> unit` | `run() -> never` | Duplicate even with different control flow |
+
+Reject duplicate definitions at declaration time. The first design excludes mixing generic and ordinary functions of the same name in a scope. Generic instantiation is a separate operation. Different target schedules for one algorithm share its semantic identity. [User-defined operator overloading](operators.md) remains excluded.
+
+## Direct calls and literals
+
+```text
+fn process(x: i32) -> unit
+fn process(x: f32) -> unit
+
+process(10i32)       # Select process(i32)
+process(0.5f32)      # Select process(f32)
+process(10u32)       # Error. No exact match.
+process(10i16)       # Error. No implicit widening.
+```
+
+The first two lines show signatures only. For a named direct call, determine each numeric argument's type before lookup. An explicit suffix fixes the type. An unsuffixed integer or floating literal uses its language default in this context, even with just one declaration. A literal outside the chosen type's range needs a diagnostic. Never retry it against successive candidates.
+
+**Illustrative defaults.** If integers default to `i32` and floating literals to `f64`, then `process(10)` selects the integer overload and `process(0.5)` fails. Adding `process(u32)` leaves the first call unchanged. The concrete default widths remain open. An explicit initializer such as `let count: u64 = 10` can give the literal its type directly, subject to range checking. An already typed `10i32` keeps its type.
+
+## Function references
+
+An overloaded name used as a value requires one locally known target function type. An unambiguous name still supports `let f = funcA`. If adding an overload makes a bare name ambiguous, report the ambiguity at the binding.
+
+```text
+fn calculate(x: i32) -> i32
+fn calculate(x: f32) -> f32
+
+type IntOp = fn(i32) -> i32
+let a: IntOp = calculate
+let b: fn(f32) -> f32 = calculate
+let c: fn(i32) -> bool = calculate    # Error. Result type mismatch.
+
+let d = calculate                     # Error here. No target type.
+let result = d(10i32)                 # Cannot resolve d retroactively.
+```
+
+ASC resolves `c` in two steps.
+
+1. Look up `calculate(i32)` using only the target's parameter types. This succeeds.
+2. Check the full selected type `fn(i32) -> i32` against `fn(i32) -> bool`. Diagnose the incompatible result. Do not restart lookup.
+
+An expected result at a direct call site follows the same order. `let flag: bool = calculate(10i32)` selects the integer function and then fails the binding check.
+
+### Higher-order arguments
+
+```text
+type BinaryOp = fn(i32, i32) -> i32
+
+fn sum(a: i32, b: i32) -> i32
+fn sum(a: f32, b: f32) -> f32
+
+fn apply(op: BinaryOp, a: i32, b: i32) -> i32 {
+    return op(a, b)
+}
+
+let total = apply(sum, 10i32, 20i32)
+```
+
+The unique declaration of `apply` supplies the complete expected type for `sum`. ASC looks up `sum(i32, i32)` and verifies its result. The rule permits this local use of a declared type without asking two overload sets to resolve each other.
+
+```text
+fn dispatch(op: fn(i32) -> i32) -> unit
+fn dispatch(op: fn(f32) -> f32) -> unit
+
+dispatch(calculate)       # Error. Both names are overloaded.
+let op: IntOp = calculate
+dispatch(op)              # Exact match.
+```
+
+Do not try permutations of unresolved overload sets. A diagnostic can list their signatures and suggest an annotated binding.
+
+### A callback result is part of the parameter
+
+```text
+fn register_callback(cb: fn(i32) -> bool) -> unit
+fn register_callback(cb: fn(i32) -> u32) -> unit
+```
+
+These outer functions have distinct keys. Their single parameter types differ because each callback type retains its own result. Only the **outer** return type is excluded from the outer key.
+
+## ASC lookup and ASIL queries
+
+**Implementation proposal.** Resolve scope and name visibility first. Intern each canonical type and then the ordered parameter list. Index declarations by `(ScopeID, NameID, TypeListID)`. The list distinguishes zero parameters from one `unit` parameter. Compare complete keys on hash collisions. Constructing a list visits each parameter. An interned key allows an expected constant-time hash lookup.
+
+Within a known scope and semantic revision an editor could ask for either the candidates or one resolved call.
+
+```text
+semantic.get_overloads("process")
+semantic.resolve_function("process", ["i32", "f32"])
+semantic.get_signature("F3104")
+```
+
+```json
+{
+  "id": "F3104",
+  "scope": "S1",
+  "name": "process",
+  "parameters": [{"name": "x", "type": "i32"}, {"name": "y", "type": "f32"}],
+  "result": "bool",
+  "resolution": "exact"
+}
+```
+
+An IDE can reuse a resolved call's function ID within that snapshot. Track the overload set for unannotated references and the full selected signature for callers. A changed result can invalidate a caller even though the overload key stayed the same. ABI lowering must preserve the selected identity.
