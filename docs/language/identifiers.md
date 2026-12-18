@@ -47,7 +47,7 @@ An object writer needs to apply the destination ABI's naming rules. A private AI
 extern fn driver_entry() -> i32
 ```
 
-This binding is illustrative. Its availability and the validity of the external spelling depend on future FFI and target rules.
+This binding is illustrative. The [foreign binding proposal](../compiler/calling-conventions.md#target-profiles-and-foreign-bindings) could instead record the external spelling outside the AL file. A target symbol is distinct from the [source overload key](overloading.md#what-distinguishes-declarations).
 
 ## Diagnostic example
 

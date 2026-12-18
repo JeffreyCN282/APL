@@ -144,6 +144,6 @@ This rule describes expression results. It does not define implicit conversions 
 
 ## Representation and effects
 
-**Layout proposal.** Model `unit` as a zero-sized type with one-byte alignment in the native layout. A backend can omit its result register and storage when unobservable. Object identity, addresses, array stride and foreign ABI mappings require separate decisions. A zero-sized object can still have a value. No object can contain a valid value of type `never`.
+**Layout proposal.** Model `unit` as a zero-sized type with one-byte alignment in the native layout. A backend can omit its result register and storage when unobservable. Object identity, addresses, array stride and foreign ABI mappings require separate decisions. The [ABI lowering rules](../compiler/calling-conventions.md#preserving-source-semantics) preserve the distinction between `run()` and `run(unit)` after argument storage disappears. A zero-sized object can still have a value. No object can contain a valid value of type `never`.
 
 AIR should preserve the normal successors and effects of each call. A unit-valued write or barrier can require an instruction even when it needs no result register. A call returning `never` has no normal successor, so a value merge needs no incoming operand from that path. Preserve the call's effects and any separately modeled exceptional control flow.
