@@ -60,6 +60,9 @@ These drafts separate current design choices from proposals and open questions. 
 
 | Topic | Question |
 | --- | --- |
+| [Source encoding](docs/compiler/source-encoding.md) | How do the IDE and compiler share UTF-8 text and map diagnostics after importing other encodings? |
+| [Characters and strings](docs/language/text.md) | What distinguishes a scalar, a code unit and a grapheme in immutable UTF-8 and UTF-16 strings? |
+| [First-class SPMD](docs/language/spmd.md) | How does a logical dispatch run on scalar CPUs, SIMD lanes and GPU workgroups? |
 | [Lexical structure](docs/language/lexical-structure.md#maximal-munch) | Why does maximal munch distinguish `Value<T>=x` from `Value<T> = x`? |
 | [Identifiers](docs/language/identifiers.md) | Which names belong to source code, the compiler, and the target ABI? |
 | [Comments](docs/language/comments.md) | How do line comments and nested blocks interact? |

@@ -130,6 +130,8 @@ define CLAMPED = lshift.clamp(1u32, 32u32)    # 0u32
 
 A cross-compiler must evaluate a target layout query using the target's layout. If that information is required and unavailable at a definition, ASC should identify the missing fact. The host's native type width cannot supply the answer by accident.
 
+For [text constants](text.md#construction-and-conversion), preserve the literal's scalar sequence and encoding. An evaluator that supports normalization or grapheme segmentation must share the runtime's Unicode rules.
+
 ## Proposed implementation sequence
 
 1. **Typed expressions.** Evaluate literals, prior definitions, and a small documented set of total integer operations. Keep the result type and source span. Reject unsupported required expressions with a diagnostic.

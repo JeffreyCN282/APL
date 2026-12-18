@@ -74,7 +74,7 @@ An eight-bit value in a 32-bit register is still eight bits wide. Ignore padding
 
 ## Reduction domains
 
-A bit, a vector element, and a participating invocation are different units. Keep the domain explicit even when two operations have the same mathematical combiner.
+A bit, a vector element, and a participating [SPMD invocation](spmd.md) are different units. Keep the domain explicit even when two operations have the same mathematical combiner.
 
 | Example | Input domain | Result |
 | --- | --- | --- |

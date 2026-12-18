@@ -27,7 +27,7 @@ The literals in this example use the surrounding `i32` context. A test for a pos
 
 A comparison of two vectors may produce a Boolean mask. Under the proposed vector model, `any(mask)` and `all(mask)` ask two different questions and both yield a scalar Boolean. A lane-wise `select(mask, a, b)` produces a vector. A mask cannot be used directly as an `if` test.
 
-A scalar Boolean can vary between GPU lanes. Its type alone gives no guarantee of uniform control flow. ASC must analyze the value's origin and the relevant [participation domain](bit-operations.md#reduction-domains) separately.
+A scalar Boolean can vary across [SPMD invocations](spmd.md#divergence-and-synchronization), including GPU lanes. Its type alone gives no guarantee of uniform control flow. ASC must analyze the value's origin and the relevant [participation domain](bit-operations.md#reduction-domains) separately.
 
 ## Local inference
 
@@ -92,6 +92,10 @@ These are separate questions. A value can have a known static type even when its
 | `var` | May depend on runtime input | Yes | No under the initial proposal |
 
 The table describes bindings. Whether an immutable binding permits mutation through a reference is a separate question for the memory model. A compiler may fold a particular `let` without making its use in a constant-only position legal.
+
+## Text types
+
+[`char`](text.md#types-and-invariants) holds one Unicode scalar. `char8` and `char16` each hold one code unit. All three are distinct from integer types. The immutable types `str` and `str16` preserve their encoding across calls and overload resolution. Explicit transcoding changes the encoding. Rebinding a `var` does not mutate a string.
 
 ## Transparent type aliases
 
