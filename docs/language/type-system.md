@@ -43,7 +43,7 @@ Under the working integer rules, both results have type `u8`. The first value is
 | Expression | Inferred type | Reason |
 | --- | --- | --- |
 | `10u8` | `u8` | Explicit suffix |
-| `a + b` | `u8` | Same-width, same-signedness inputs |
+| `a + b` | `u8` | Identical operand types |
 | `add.saturate(a, b)` | `u8` | Saturation changes the value policy, preserving the operand type |
 | `a /> 1u32` | `u8` | A shift takes its result type from the left operand |
 | `u32(a) + u32(b)` | `u32` | Both operands are widened before addition |
@@ -56,23 +56,18 @@ An explicit numeric suffix fixes the literal type. A direct named call assigns u
 
 ## Fixed-width integers
 
-**Working proposal.** Keep signed and unsigned integer types distinct. The examples assume two's complement for signed integers and ordinary binary for unsigned integers. A value of width *N* has the following ranges.
+The [integer design](integer-types.md) defines signed and unsigned 8-, 16-, 32- and 64-bit integers, the distinct size types `isize` and `usize`, and target support for `Int<N>` and `UInt<N>`. The logical width controls arithmetic even when a register or memory slot has extra bits. A backend that carries a `u8` in a 32-bit register must preserve each observable eight-bit result.
 
-| Type family | Example spellings | Range |
-| --- | --- | --- |
-| Unsigned | `u8`, `u16`, `u32`, `u64` | 0 through 2^N − 1 |
-| Signed | `i8`, `i16`, `i32`, `i64` | −2^(N−1) through 2^(N−1) − 1 |
-
-These are candidate spellings and widths. The initial mandatory set, 128-bit support, and arbitrary widths remain open. The value width controls arithmetic even if a register or memory slot has extra bits. A backend that carries a `u8` in a 32-bit register must preserve the eight-bit result at every operation whose value can be observed.
+Use [explicit conversions](conversions.md) to choose when to widen, how to handle overflow and whether to reinterpret bits. Integer-to-integer `T(x)` wraps to the destination width. A [scalar bitcast](conversions.md#scalar-bitcast) preserves the logical bits and requires equal widths.
 
 ### Mixed operands
 
-The proposed default for integer arithmetic requires matching types. A shift count has its own type rule. This keeps overload search and target-dependent integer promotion out of the examples.
+Ordinary binary integer arithmetic requires matching operand types. A shift count has its own type rule. This keeps overload search and target-dependent integer promotion out of the examples.
 
 ```text
 let x = 1i32
 let y = 2u32
-let z = x + y          # Expected error under the proposal
+let z = x + y          # Error. The operand types differ.
 
 let small = 7u8
 let wide = 100u32
@@ -157,6 +152,5 @@ The integer rule for wrapping addition does not define floating-point addition. 
 
 - Which integer and floating-point types should serve as the language defaults for unsuffixed literals?
 - How should the parser and type checker represent the minimum signed value, such as `-128i8`?
-- Should narrowing, sign conversion, and bit reinterpretation have distinct spellings?
-- Which integer widths, scalar floating-point formats, and aggregate types belong to the first portable profile?
+- Should the portable profile require 128-bit integers? Which scalar floating-point formats and aggregate types belong in that profile?
 - Should right shift depend on signedness? See the [candidate operator mapping](operators.md#operator-mapping).

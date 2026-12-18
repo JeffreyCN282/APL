@@ -54,6 +54,15 @@ define B = 100u32
 
 Even if a symbol index has already found the later declaration, `B` is unavailable to this initializer. A compiler must also reject a definition that depends on itself. An imported definition can participate once the import has made its typed value available.
 
+### Explicit conversion and target queries
+
+```text
+define SIZE = u8(256u32)                     # 0u8
+define HAS_U24 = target.supports_uint(24)    # bool
+```
+
+[Explicit wrapping](conversions.md#integer-conversion-policies) produces the same value on all targets. The [width query](integer-types.md#target-queries) can differ across devices. Both definitions are available to later static conditions.
+
 ### Negative tests
 
 Each row is an independent test. Assume `read_clock()` obtains a runtime value.
@@ -62,7 +71,7 @@ Each row is an independent test. Assume `read_clock()` obtains a runtime value.
 | --- | --- |
 | `define NOW = read_clock()` | The initializer requires a runtime operation |
 | `define NEXT = NEXT + 1u32` | No previous binding exists and the initializer refers to itself |
-| `define SIZE: u8 = 256u32` | The proposed type rules reject this implicit narrowing |
+| `define SIZE: u8 = 256u32` | Error. Implicit narrowing is forbidden |
 | `define COUNT = 4u32` followed by `COUNT = 5u32` | A definition cannot be reassigned |
 | `define EMPTY` | An initializer is required |
 

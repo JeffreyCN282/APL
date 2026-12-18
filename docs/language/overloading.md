@@ -53,6 +53,8 @@ process(10i16)       # Error. No implicit widening.
 
 The first two lines show signatures only. For a named direct call, determine each numeric argument's type before lookup. An explicit suffix fixes the type. An unsuffixed integer or floating literal uses its language default in this context, even with just one declaration. A literal outside the chosen type's range needs a diagnostic. Never retry it against successive candidates.
 
+[Size suffixes](integer-types.md#size-types-and-identity) also fix the argument type. A function accepting `u64` cannot accept `1usz` implicitly, even on a target with 64-bit indices.
+
 **Illustrative defaults.** If integers default to `i32` and floating literals to `f64`, then `process(10)` selects the integer overload and `process(0.5)` fails. Adding `process(u32)` leaves the first call unchanged. The concrete default widths remain open. An explicit initializer such as `let count: u64 = 10` can give the literal its type directly, subject to range checking. An already typed `10i32` keeps its type.
 
 ## Function references

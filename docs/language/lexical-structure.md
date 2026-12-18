@@ -78,6 +78,9 @@ In this table, spaces in the output column separate tokens. Comments are omitted
 | `fn()->unit` | `fn ( ) -> unit` | The return arrow is one token |
 | `fn[ref mut x]()` | `fn [ ref mut x ] ( )` | An [explicit capture](closures.md#capture-lists) precedes the parameters |
 | `@comptime fn f()` | `@ comptime fn f ( )` | Attribute followed by a declaration |
+| `12sz` | `12sz` | Signed [size literal](integer-types.md#literal-checks) |
+| `4usz` | `4usz` | Unsigned size literal |
+| `x.narrow<UInt<24>>()` | `x . narrow < UInt < 24 > > ( )` | Two generic closers before the call |
 | `0..<K` | `0 ..< K` | The range in the README needs two dots after the integer |
 
 The scanner can succeed on a sequence the grammar later rejects. For example, the separated `<` and `/` above need not form a valid expression.
@@ -88,4 +91,4 @@ The scanner emits the same comma token for `f(x, y)`, `(x, y)`, and `let (x, y) 
 
 - **Generic calls.** Both readings of `a<b>(c)` begin with the same tokens. Decide whether to restrict comparison chains, give explicit type application a distinct spelling, or specify another syntactic rule.
 - **Line boundaries.** Decide whether a line break inside a block comment can end a statement. Keeping the original line breaks allows this decision to stay in the parser.
-- **Literals.** Specify escapes, digit separators, valid suffixes, and the boundary between a number, a member access, and a range.
+- **Literals.** Specify escapes, digit separators, diagnostics for unknown suffixes, and the boundary between a number, a member access, and a range.

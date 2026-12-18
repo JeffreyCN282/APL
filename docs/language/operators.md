@@ -45,6 +45,8 @@ The shift spellings leave `>>` available as two adjacent closing angle brackets.
 
 ## Integer addition
 
+Both operands must have the same [integer type](integer-types.md). [Explicit promotion](conversions.md) before the operation changes its width. A conversion of the result leaves the addition at the original width.
+
 Let *N* be the value width of the operand type and *S* the mathematical sum before truncation. The range of the type determines overflow.
 
 | Operation | Rule | Example for 250u8 and 10u8 |
@@ -58,7 +60,7 @@ For signed eight-bit inputs 127 and 1, wrapping produces −128 and saturation p
 
 ## Shift counts
 
-**Working proposal.** Let `N = bitwidth(a)` with `N > 0`. The examples accept an unsigned count `s`. Use its entire value before applying either policy. In particular, do not truncate the count to a target shift-count register first.
+**Working proposal.** Let `N = bitwidth(T)` for the type `T` of `a`, with `N > 0`. Use the [logical width](integer-types.md#width-storage-and-alignment), excluding padding. The examples accept an unsigned count `s`. Use its entire value before applying either policy. In particular, do not truncate the count to a target shift-count register first.
 
 - **Wrap** uses `k = s % N`. This wraps the count. Bits shifted out of the value are discarded.
 - **Clamp** uses `k = min(s, N)`. The endpoint `k = N` is defined explicitly below.
