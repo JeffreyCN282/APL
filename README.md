@@ -67,6 +67,8 @@ These drafts separate current design choices from proposals and open questions. 
 | [Identifiers](docs/language/identifiers.md) | Which names belong to source code, the compiler, and the target ABI? |
 | [Comments](docs/language/comments.md) | How do line comments and nested blocks interact? |
 | [Type system](docs/language/type-system.md) | What is a Boolean, and when does the width of an intermediate result matter? |
+| [Integer types](docs/language/integer-types.md) | How do fixed widths, target-sized indices, storage layout and device capabilities interact? |
+| [Conversions and bitcast](docs/language/conversions.md) | When should a conversion wrap, saturate, report overflow or preserve the bit pattern? |
 | [Type aliases](docs/language/type-system.md#transparent-type-aliases) | How can a short name preserve the structure of a nested tuple or callback? |
 | [Function types and signatures](docs/language/functions.md) | What does a caller know when the target is selected at runtime? |
 | [Function overloading](docs/language/overloading.md) | How does ASC select an exact match and validate a callback result? |

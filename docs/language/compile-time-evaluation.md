@@ -130,6 +130,8 @@ define CLAMPED = lshift.clamp(1u32, 32u32)    # 0u32
 
 A cross-compiler must evaluate a target layout query using the target's layout. If that information is required and unavailable at a definition, ASC should identify the missing fact. The host's native type width cannot supply the answer by accident.
 
+[Target queries](integer-types.md#target-queries) can initialize a Boolean `define` for static selection. Keep the target and its feature set among the dependencies. For [integer casts](conversions.md#integer-conversion-policies) use the full source value and the final destination range. A [bitcast](conversions.md#scalar-bitcast) must preserve logical bits even if the host would canonicalize a floating-point NaN.
+
 For [text constants](text.md#construction-and-conversion), preserve the literal's scalar sequence and encoding. An evaluator that supports normalization or grapheme segmentation must share the runtime's Unicode rules.
 
 ## Proposed implementation sequence
